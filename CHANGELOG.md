@@ -11,6 +11,8 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Changed
 
+- Require mail 2.9. Note that mail 2.9 raises an `ArgumentError` when `tls:` is combined with `enable_starttls:` or `enable_starttls_auto:` in SMTP delivery options.
+
 ### Deprecated
 
 ### Removed
