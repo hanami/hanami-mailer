@@ -89,6 +89,13 @@ module Hanami
         end
       end
 
+      # Characters allowed in an inline attachment's filename, which is also used as its
+      # Content-ID: RFC 5322 atext plus "." and "@" (as in a msg-id). This keeps the Content-ID
+      # header well formed and usable as a `cid:` reference.
+      #
+      # @api private
+      INLINE_FILENAME_FORMAT = %r{\A[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.@]+\z}
+
       # @api private
       attr_reader :filename, :content, :content_type, :content_id
 
@@ -107,6 +114,8 @@ module Hanami
         raise ArgumentError, "filename is required" if filename.nil? || (filename.is_a?(String) && filename.empty?)
         raise ArgumentError, "content is required" if content.nil?
 
+        validate_inline_filename!(filename) if inline
+
         @filename = filename
         @content = content
         @content_type = content_type || detect_content_type(filename)
@@ -123,6 +132,15 @@ module Hanami
       def inline? = @inline
 
       private
+
+      def validate_inline_filename!(filename)
+        return if INLINE_FILENAME_FORMAT.match?(filename.to_s)
+
+        raise ArgumentError, <<~MSG.chomp
+          Inline attachment filename #{filename.to_s.inspect} cannot be used as a Content-ID. \
+          Use only ASCII letters, digits, and characters such as . - _ @ (no spaces).
+        MSG
+      end
 
       def detect_content_type(filename)
         ext = File.extname(filename).downcase

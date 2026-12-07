@@ -48,6 +48,7 @@ module Hanami
 
         validate_sender!
         validate_recipients!
+        validate_headers!
       end
 
       # Convert message to hash representation
@@ -94,6 +95,39 @@ module Hanami
       def validate_recipients!
         if (to.nil? || to.empty?) && (cc.nil? || cc.empty?) && (bcc.nil? || bcc.empty?)
           raise MissingRecipientError
+        end
+      end
+
+      # Header field names may contain only printable ASCII characters other than colon
+      # (RFC 5322 section 2.2).
+      HEADER_NAME_FORMAT = /\A[!-9;-~]+\z/
+
+      # Line breaks in a header value would let it start new header lines or end the headers
+      # early (header injection).
+      LINE_BREAK = /[\r\n]/
+
+      # Validate header names and values, so that delivery methods building raw MIME output
+      # cannot be used for header injection.
+      def validate_headers!
+        {
+          "From" => from, "To" => to, "Cc" => cc, "Bcc" => bcc, "Reply-To" => reply_to,
+          "Return-Path" => return_path, "Subject" => subject
+        }.each { |name, value| validate_header_value!(name, value) }
+
+        headers.each do |name, value|
+          unless HEADER_NAME_FORMAT.match?(name.to_s)
+            raise InvalidHeaderError, "Invalid header name: #{name.to_s.inspect}"
+          end
+
+          validate_header_value!(name, value)
+        end
+      end
+
+      def validate_header_value!(name, value)
+        Array(value).flatten.each do |item|
+          next unless LINE_BREAK.match?(item.to_s)
+
+          raise InvalidHeaderError, "Header #{name} must not contain line breaks: #{item.to_s.inspect}"
         end
       end
     end

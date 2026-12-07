@@ -2,6 +2,7 @@
 
 require "mail"
 require "net/smtp"
+require "pp"
 
 RSpec.describe Hanami::Mailer::Delivery::SMTP do
   subject(:smtp_delivery) { described_class.new(address: "smtp.example.com", port: 587) }
@@ -20,6 +21,35 @@ RSpec.describe Hanami::Mailer::Delivery::SMTP do
     # Prevent actual SMTP connections across all examples
     allow_any_instance_of(Mail::Message).to receive(:delivery_method)
     allow_any_instance_of(Mail::Message).to receive(:deliver!).and_return(nil)
+  end
+
+  describe "#inspect" do
+    subject(:smtp_delivery) do
+      described_class.new(address: "smtp.example.com", user_name: "user", password: "s3cret-pass")
+    end
+
+    it "filters the password" do
+      expect(smtp_delivery.inspect).not_to include("s3cret-pass")
+      expect(smtp_delivery.inspect).to include("[FILTERED]")
+    end
+
+    it "keeps the non-secret options visible" do
+      expect(smtp_delivery.inspect).to include("smtp.example.com", "user")
+    end
+
+    it "filters the password from pretty_inspect" do
+      expect(smtp_delivery.pretty_inspect).not_to include("s3cret-pass")
+    end
+
+    it "filters the password when the mailer is inspected" do
+      expect(mailer.inspect).not_to include("s3cret-pass")
+    end
+
+    it "filters the password when the delivery result is inspected" do
+      result = mailer.deliver
+
+      expect(result.inspect).not_to include("s3cret-pass")
+    end
   end
 
   describe "#call" do
