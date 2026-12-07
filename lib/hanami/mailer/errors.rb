@@ -39,6 +39,13 @@ module Hanami
       end
     end
 
+    # Raised when a header name or value is malformed, such as a value containing a line break
+    #
+    # @api public
+    # @since 3.0.0
+    class InvalidHeaderError < Error
+    end
+
     # Raised when a static attachment file cannot be found
     #
     # @api public

@@ -19,6 +19,10 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Security
 
+- Reject line breaks in header values and malformed custom header names with `Hanami::Mailer::InvalidHeaderError`, preventing header injection in delivery methods that build raw messages.
+- Reject inline attachment filenames that cannot form a valid Content-ID (such as names with spaces or `<>`), raising `ArgumentError`.
+- Filter the SMTP password from `Delivery::SMTP#inspect`, so it no longer appears when a mailer or delivery result is inspected.
+
 [Unreleased]: https://github.com/hanami/hanami-mailer/compare/v3.1.0.rc1...main
 
 ## [3.1.0.rc1] - 2026-11-27

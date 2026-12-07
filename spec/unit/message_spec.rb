@@ -148,6 +148,49 @@ RSpec.describe Hanami::Mailer::Message do
         }.to raise_error(Hanami::Mailer::MissingSenderError)
       end
     end
+
+    describe "header validation" do
+      def build(**overrides)
+        described_class.new(from: "from@example.com", to: "to@example.com", subject: "Test", **overrides)
+      end
+
+      %W[\r\n \n \r].each do |line_break|
+        it "rejects a subject containing #{line_break.inspect}" do
+          expect { build(subject: "Hi#{line_break}Bcc: evil@example.com") }
+            .to raise_error(Hanami::Mailer::InvalidHeaderError, /Subject/)
+        end
+      end
+
+      %i[from to cc bcc reply_to return_path].each do |field|
+        it "rejects a line break in #{field}" do
+          expect { build(field => ["ok@example.com", "a@example.com\r\nBcc: evil@example.com"]) }
+            .to raise_error(Hanami::Mailer::InvalidHeaderError)
+        end
+      end
+
+      it "rejects a line break in a custom header value" do
+        expect { build(headers: {"X-Tag" => "a\r\nBcc: evil@example.com"}) }
+          .to raise_error(Hanami::Mailer::InvalidHeaderError, /X-Tag/)
+      end
+
+      ["X Tag", "X-Tag:", "X-Tag\r\nBcc", "", "X-Tág"].each do |name|
+        it "rejects the custom header name #{name.inspect}" do
+          expect { build(headers: {name => "value"}) }
+            .to raise_error(Hanami::Mailer::InvalidHeaderError, /Invalid header name/)
+        end
+      end
+
+      it "accepts well-formed headers, display names and non-ASCII subjects" do
+        message = build(
+          from: "Example Sender <from@example.com>",
+          subject: "Café ☕",
+          headers: {"X-Priority" => 1, "List-Unsubscribe" => "<https://example.com/u>", "X-Empty" => nil}
+        )
+
+        expect(message.subject).to eq("Café ☕")
+        expect(message.headers["X-Priority"]).to eq(1)
+      end
+    end
   end
 
   describe "#to_h" do
