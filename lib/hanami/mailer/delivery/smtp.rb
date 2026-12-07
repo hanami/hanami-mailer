@@ -19,6 +19,31 @@ module Hanami
           @options = options
         end
 
+        # Option keys whose values are withheld from {#inspect}.
+        #
+        # @api private
+        FILTERED_OPTIONS = %i[password].freeze
+
+        # Returns a string representation with secret options (such as the password) filtered,
+        # so credentials don't leak into logs or error reports that inspect the mailer.
+        #
+        # @return [String]
+        #
+        # @api public
+        # @since 3.0.0
+        def inspect
+          options = @options.to_h { |key, value|
+            [key, FILTERED_OPTIONS.include?(key) ? "[FILTERED]" : value]
+          }
+
+          "#<#{self.class.name} options=#{options.inspect}>"
+        end
+
+        # @api private
+        def pretty_print(pp)
+          pp.text(inspect)
+        end
+
         # Deliver a message via SMTP
         #
         # @param message [Message] the message to deliver
