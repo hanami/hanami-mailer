@@ -31,7 +31,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.3"
 
   spec.add_runtime_dependency "dry-configurable", "~> 1.0"
-  spec.add_runtime_dependency "mail", "~> 2.7"
+  spec.add_runtime_dependency "mail", "~> 2.9"
   spec.add_runtime_dependency "zeitwerk"
 end
 
