@@ -429,7 +429,7 @@ smtp = Hanami::Mailer::Delivery::SMTP.new(
   user_name: ENV["SMTP_USERNAME"],
   password: ENV["SMTP_PASSWORD"],
   authentication: :plain,
-  enable_starttls_auto: true
+  enable_starttls: :auto # or :always to require STARTTLS
 )
 
 mailer = WelcomeMailer.new(delivery_method: smtp)
@@ -439,6 +439,8 @@ result.success?   # => true if SMTP accepted the message
 result.response   # => the Mail::Message object
 result.error      # => nil on success, the exception on failure
 ```
+
+For implicit TLS (SMTPS, usually port 465), set `tls: true` instead of `enable_starttls`. These options are mutually exclusive: mail raises an `ArgumentError` on delivery if you set `tls:` with `enable_starttls:` or `enable_starttls_auto:`.
 
 #### Custom delivery methods
 
