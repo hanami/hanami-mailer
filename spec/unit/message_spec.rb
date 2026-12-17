@@ -161,6 +161,12 @@ RSpec.describe Hanami::Mailer::Message do
         end
       end
 
+      %W[\n \r\n \n\n].each do |line_break|
+        it "removes a trailing #{line_break.inspect} from the subject" do
+          expect(build(subject: "Order #1#{line_break}").subject).to eq("Order #1")
+        end
+      end
+
       %i[from to cc bcc reply_to return_path].each do |field|
         it "rejects a line break in #{field}" do
           expect { build(field => ["ok@example.com", "a@example.com\r\nBcc: evil@example.com"]) }

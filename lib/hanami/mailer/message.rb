@@ -38,7 +38,7 @@ module Hanami
         @bcc = normalize_addresses(bcc)
         @reply_to = normalize_addresses(reply_to)
         @return_path = normalize_addresses(return_path)
-        @subject = subject
+        @subject = normalize_subject(subject)
         @html_body = html_body
         @text_body = text_body
         @attachments = attachments
@@ -82,6 +82,15 @@ module Hanami
         return addresses if addresses.is_a?(Array)
 
         [addresses]
+      end
+
+      # Remove trailing line breaks from the subject. These are common when the subject comes from
+      # a template or a YAML block scalar, and are safe to drop. Line breaks elsewhere in the
+      # subject are still rejected by #validate_headers!.
+      def normalize_subject(subject)
+        return subject unless subject.is_a?(String)
+
+        subject.sub(/[\r\n]+\z/, "")
       end
 
       # Validate that a sender address is present
