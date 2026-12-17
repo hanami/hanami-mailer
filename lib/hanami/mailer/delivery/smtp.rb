@@ -30,7 +30,7 @@ module Hanami
         # @return [String]
         #
         # @api public
-        # @since 3.0.0
+        # @since 3.1.0
         def inspect
           options = @options.to_h { |key, value|
             [key, FILTERED_OPTIONS.include?(key.to_sym) ? "[FILTERED]" : value]

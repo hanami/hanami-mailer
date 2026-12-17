@@ -42,7 +42,7 @@ module Hanami
     # Raised when a header name or value is malformed, such as a value containing a line break
     #
     # @api public
-    # @since 3.0.0
+    # @since 3.1.0
     class InvalidHeaderError < Error
     end
 
