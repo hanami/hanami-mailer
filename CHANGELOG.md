@@ -12,6 +12,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 ### Changed
 
 - Require mail 2.9. Note that mail 2.9 raises an `ArgumentError` when `tls:` is combined with `enable_starttls:` or `enable_starttls_auto:` in SMTP delivery options. (@runlevel5 in #160)
+- Messages now raise `Hanami::Mailer::InvalidHeaderError` for line breaks inside header values (including the subject), and inline attachments raise `ArgumentError` for filenames with `<`, `>`, line breaks or non-ASCII characters. Before, these were passed to the delivery method. Trailing line breaks in the subject are removed rather than raising. See the Security section below.
 
 ### Deprecated
 
