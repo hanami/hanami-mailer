@@ -33,7 +33,7 @@ module Hanami
         # @since 3.0.0
         def inspect
           options = @options.to_h { |key, value|
-            [key, FILTERED_OPTIONS.include?(key) ? "[FILTERED]" : value]
+            [key, FILTERED_OPTIONS.include?(key.to_sym) ? "[FILTERED]" : value]
           }
 
           "#<#{self.class.name} options=#{options.inspect}>"

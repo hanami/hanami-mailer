@@ -33,6 +33,12 @@ RSpec.describe Hanami::Mailer::Delivery::SMTP do
       expect(smtp_delivery.inspect).to include("[FILTERED]")
     end
 
+    it "filters a password given with a string key" do
+      delivery = described_class.new("password" => "s3cret-pass")
+
+      expect(delivery.inspect).not_to include("s3cret-pass")
+    end
+
     it "keeps the non-secret options visible" do
       expect(smtp_delivery.inspect).to include("smtp.example.com", "user")
     end
