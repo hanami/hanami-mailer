@@ -90,11 +90,13 @@ module Hanami
       end
 
       # Characters allowed in an inline attachment's filename, which is also used as its
-      # Content-ID: RFC 5322 atext plus "." and "@" (as in a msg-id). This keeps the Content-ID
-      # header well formed and usable as a `cid:` reference.
+      # Content-ID: printable ASCII other than "<" and ">". This stops the filename from breaking
+      # out of the Content-ID's angle brackets or adding header lines, while still allowing common
+      # names with spaces or parentheses. Non-ASCII names are rejected because they cannot be
+      # written as a Content-ID that matches their `cid:` reference.
       #
       # @api private
-      INLINE_FILENAME_FORMAT = %r{\A[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.@]+\z}
+      INLINE_FILENAME_FORMAT = /\A[\x20-\x7E&&[^<>]]+\z/
 
       # @api private
       attr_reader :filename, :content, :content_type, :content_id
@@ -138,7 +140,7 @@ module Hanami
 
         raise ArgumentError, <<~MSG.chomp
           Inline attachment filename #{filename.to_s.inspect} cannot be used as a Content-ID. \
-          Use only ASCII letters, digits, and characters such as . - _ @ (no spaces).
+          Use only printable ASCII characters, without "<" or ">".
         MSG
       end
 
