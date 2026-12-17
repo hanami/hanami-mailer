@@ -9,5 +9,5 @@ gemspec:
   homepage: "https://hanamirb.org"
   runtime_dependencies:
     - ["dry-configurable", "~> 1.0"]
-    - ["mail", "~> 2.7"]
+    - ["mail", "~> 2.9"]
     - ["zeitwerk"]
