@@ -12,7 +12,7 @@ module Hanami
       # @api private
       attr_reader :html_body, :text_body, :attachments, :headers, :charset, :delivery_options
 
-      # Initialize a new message
+      # Initializes a new message.
       #
       # @param from [String, Array<String>] sender address(es)
       # @param to [String, Array<String>, nil] recipient address(es)
@@ -38,7 +38,7 @@ module Hanami
         @bcc = normalize_addresses(bcc)
         @reply_to = normalize_addresses(reply_to)
         @return_path = normalize_addresses(return_path)
-        @subject = subject
+        @subject = normalize_subject(subject)
         @html_body = html_body
         @text_body = text_body
         @attachments = attachments
@@ -48,9 +48,10 @@ module Hanami
 
         validate_sender!
         validate_recipients!
+        validate_headers!
       end
 
-      # Convert message to hash representation
+      # Converts message to hash representation
       #
       # @return [Hash]
       #
@@ -75,7 +76,7 @@ module Hanami
 
       private
 
-      # Normalize addresses to array format
+      # Normalizes addresses to array format.
       def normalize_addresses(addresses)
         return nil if addresses.nil?
         return addresses if addresses.is_a?(Array)
@@ -83,17 +84,60 @@ module Hanami
         [addresses]
       end
 
-      # Validate that a sender address is present
+      # Removes trailing line breaks from the subject.
+      #
+      # These are common when the subject comes from a template or a YAML block scalar, and are safe
+      # to drop. Line breaks elsewhere in the subject are still rejected by {#validate_headers!}.
+      def normalize_subject(subject)
+        return subject unless subject.is_a?(String)
+
+        subject.sub(/[\r\n]+\z/, "")
+      end
+
+      # Validates that a sender address is present.
       def validate_sender!
         if from.nil? || from.empty?
           raise MissingSenderError
         end
       end
 
-      # Validate that at least one recipient is present
+      # Validates that at least one recipient is present.
       def validate_recipients!
         if (to.nil? || to.empty?) && (cc.nil? || cc.empty?) && (bcc.nil? || bcc.empty?)
           raise MissingRecipientError
+        end
+      end
+
+      # Header field names may contain only printable ASCII characters other than colon
+      # (RFC 5322 section 2.2).
+      HEADER_NAME_FORMAT = /\A[!-9;-~]+\z/
+
+      # Line breaks in a header value would let it start new header lines or end the headers
+      # early (header injection).
+      LINE_BREAK = /[\r\n]/
+
+      # Validates header names and values, so that delivery methods building raw MIME output
+      # cannot be used for header injection.
+      def validate_headers!
+        {
+          "From" => from, "To" => to, "Cc" => cc, "Bcc" => bcc, "Reply-To" => reply_to,
+          "Return-Path" => return_path, "Subject" => subject
+        }.each { |name, value| validate_header_value!(name, value) }
+
+        headers.each do |name, value|
+          unless HEADER_NAME_FORMAT.match?(name.to_s)
+            raise InvalidHeaderError, "Invalid header name: #{name.to_s.inspect}"
+          end
+
+          validate_header_value!(name, value)
+        end
+      end
+
+      def validate_header_value!(name, value)
+        Array(value).flatten.each do |item|
+          next unless LINE_BREAK.match?(item.to_s)
+
+          raise InvalidHeaderError, "Header #{name} must not contain line breaks: #{item.to_s.inspect}"
         end
       end
     end

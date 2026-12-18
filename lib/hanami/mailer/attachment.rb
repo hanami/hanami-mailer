@@ -89,6 +89,15 @@ module Hanami
         end
       end
 
+      # Characters allowed in an inline attachment's filename, which is also used as its
+      # Content-ID: printable ASCII other than "<" and ">". This stops the filename from breaking
+      # out of the Content-ID's angle brackets or adding header lines, while still allowing common
+      # names with spaces or parentheses. Non-ASCII names are rejected because they cannot be
+      # written as a Content-ID that matches their `cid:` reference.
+      #
+      # @api private
+      INLINE_FILENAME_FORMAT = /\A[\x20-\x7E&&[^<>]]+\z/
+
       # @api private
       attr_reader :filename, :content, :content_type, :content_id
 
@@ -107,6 +116,8 @@ module Hanami
         raise ArgumentError, "filename is required" if filename.nil? || (filename.is_a?(String) && filename.empty?)
         raise ArgumentError, "content is required" if content.nil?
 
+        validate_inline_filename!(filename) if inline
+
         @filename = filename
         @content = content
         @content_type = content_type || detect_content_type(filename)
@@ -123,6 +134,15 @@ module Hanami
       def inline? = @inline
 
       private
+
+      def validate_inline_filename!(filename)
+        return if INLINE_FILENAME_FORMAT.match?(filename.to_s)
+
+        raise ArgumentError, <<~MSG.chomp
+          Inline attachment filename #{filename.to_s.inspect} cannot be used as a Content-ID. \
+          Use only printable ASCII characters, without "<" or ">".
+        MSG
+      end
 
       def detect_content_type(filename)
         ext = File.extname(filename).downcase

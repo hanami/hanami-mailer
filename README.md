@@ -289,6 +289,8 @@ class NewsletterMailer < Hanami::Mailer
 end
 ```
 
+Because the filename becomes the Content-ID, inline attachment filenames must use only printable ASCII characters, without `<` or `>`.
+
 In your HTML template, reference inline attachments using `cid:`.
 
 ```html
