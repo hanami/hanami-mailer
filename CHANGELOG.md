@@ -9,10 +9,12 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
+- Add `Hanami::Mailer::InvalidHeaderError`, raised when a message has a malformed header name or value. (@runlevel5 in #161)
+
 ### Changed
 
 - Require mail 2.9. Note that mail 2.9 raises an `ArgumentError` when `tls:` is combined with `enable_starttls:` or `enable_starttls_auto:` in SMTP delivery options. (@runlevel5 in #160)
-- Messages now raise `Hanami::Mailer::InvalidHeaderError` for line breaks inside header values (including the subject), and inline attachments raise `ArgumentError` for filenames with `<`, `>`, line breaks or non-ASCII characters. Before, these were passed to the delivery method. Trailing line breaks in the subject are removed rather than raising. See the Security section below.
+- Messages now raise `Hanami::Mailer::InvalidHeaderError` for line breaks inside header values (including the subject) and for custom header names that are not printable ASCII or that contain a colon or space. Inline attachments now raise `ArgumentError` for filenames with `<`, `>`, line breaks or non-ASCII characters. Before, these were passed to the delivery method. Trailing line breaks in the subject are removed rather than raising. See the Security section below. (@runlevel5 in #161)
 
 ### Deprecated
 
@@ -22,9 +24,9 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Security
 
-- Reject line breaks in header values and malformed custom header names with `Hanami::Mailer::InvalidHeaderError`, preventing header injection in delivery methods that build raw messages.
-- Reject inline attachment filenames that cannot form a valid Content-ID (names with `<`, `>`, line breaks or non-ASCII characters), raising `ArgumentError`.
-- Filter the SMTP password from `Delivery::SMTP#inspect`, so it no longer appears when a mailer or delivery result is inspected.
+- Reject line breaks in header values and malformed custom header names with `Hanami::Mailer::InvalidHeaderError`, preventing header injection in delivery methods that build raw messages. (@runlevel5 in #161)
+- Reject inline attachment filenames that cannot form a valid Content-ID (names with `<`, `>`, line breaks or non-ASCII characters), raising `ArgumentError`. (@runlevel5 in #161)
+- Filter the SMTP password from `Delivery::SMTP#inspect`, so it no longer appears when a mailer or delivery result is inspected. (@runlevel5 in #161)
 
 [Unreleased]: https://github.com/hanami/hanami-mailer/compare/v3.1.0.rc1...main
 
