@@ -70,12 +70,15 @@ Hanami View settings are available directly on your mailer class, just like `con
 
 A mailer has two body formats, `:html` and `:text`, each rendered from its own template. The format is the first extension in the template file name: `welcome_mailer.html.erb` provides the `:html` body and `welcome_mailer.text.erb` the `:text` body.
 
-Both HTML and text formats are rendered by default, producing a multipart email. Pass `format: :html` or `format: :text` to `#deliver` or `#prepare` to render a single format only.
+Both HTML and text formats are rendered by default, producing a multipart email. Pass `format: :html` or `format: :text` to `#deliver`, `#prepare` or `#preview` to render a single format only.
 
 Without Hanami View, mailers still send mail — you just supply the bodies yourself (see [Custom rendering without Hanami View](#custom-rendering-without-hanami-view)).
+
 ### Dynamic headers and exposures
 
-Use header methods with blocks to compute headers dynamically based on input data. Use `expose` to prepare values for rendering via the view template (when Hanami View is available).
+Use header methods with blocks to compute headers dynamically based on input data.
+
+Use `expose` to prepare values and make them available to your headers, attachments, and delivery options, and when Hanami View is available, your view templates for rendering.
 
 ```ruby
 class UserMailer < Hanami::Mailer
@@ -106,13 +109,53 @@ The HTML and text bodies come from these templates.
 Hello, <%= user[:name] %>!
 ```
 
-Exposures and header methods both support:
+`expose` comes in a few forms:
 
-- Simple value passing: `expose :user`
-- Computed values with blocks: `expose(:total) { |order:| order[:items].sum { |item| item[:price] } }`
-- Dependencies on other exposures: `expose(:greeting) { |user:| "Hello, #{user[:name]}!" }`
-- Default values: `expose :greeting, default: "Hello"`
-- Private exposures (available to other exposures but not to templates): `expose :raw_data, private: true`
+```ruby
+# A value passed straight through from the input.
+expose :user
+
+# A value computed by a block.
+expose(:greeting) { |customer:| "Hello, #{customer[:name]}!" }
+
+# A default for optional input.
+expose :greeting, default: "Hello"
+
+# A private value: available to other exposures, headers, attachments, and delivery options, but
+# never passed to the view for rendering. This is a shorthand for `expose ..., private: true`.
+private_expose :full_name do |first_name:, last_name:|
+  "#{first_name} #{last_name}"
+end
+
+# A value computed from another exposure, which it receives as a positional parameter.
+expose(:salutation) { |full_name| "Dear #{full_name}," }
+```
+
+### Accessing input and exposures in blocks
+
+Mailer class methods receiving blocks (`expose`, as well as the header methods, `attachment`, and `delivery_option`) follow one rule for their parameters. The same rule applies to instance methods that these class methods name, such as `attachment :invoice_pdf`.
+
+- **Keyword parameters** receive matching keys from the `deliver` input. Give them defaults to make those keys optional. A keyword splat (`**input`) receives the whole input.
+- **Positional parameters** receive exposure values, matched by name.
+
+```ruby
+class OrderMailer < Hanami::Mailer
+  from "orders@example.com"
+
+  # `customer:` comes from the same keyword arg given to `#deliver`
+  to { |customer:| customer[:email] }
+
+  # `customer:` comes from the input; `greeting` becomes an exposure
+  expose :greeting do |customer:|
+    "Hello, #{customer[:name]}!"
+  end
+
+  # `greeting` receives the value from the `:greeting` exposure above
+  subject { |greeting| greeting }
+end
+
+OrderMailer.new.deliver(customer: {name: "Alice", email: "alice@example.com"})
+```
 
 ### Standard and custom email headers
 
@@ -141,6 +184,8 @@ class CampaignMailer < Hanami::Mailer
   header "X-Mailer-Version", "2.0"
 end
 ```
+
+Header values must not contain line breaks, and custom header names must use only printable ASCII characters, without colons or spaces. Otherwise, preparing the message raises `Hanami::Mailer::InvalidHeaderError`. The one exception is trailing line breaks in the subject (common when the subject comes from a template), which are removed.
 
 ### Overriding headers at delivery time
 
@@ -199,7 +244,7 @@ If a file cannot be found in any of the configured paths, a `MissingAttachmentEr
 
 ### Dynamic attachments
 
-Return one or more attachments from an `attachment` block, which processes arguments in the same way as `expose` and `header`. Use the `file` helper to create attachment objects.
+Return one or more attachments from an `attachment` block, whose parameters work [like every other block](#accessing-input-and-exposures-in-blocks). Use the `file` helper to create attachment objects.
 
 ```ruby
 class ReportMailer < Hanami::Mailer
@@ -340,7 +385,7 @@ mailer.deliver(
 
 ### Delivery options
 
-Delivery options are delivery-method-specific parameters that customize how a message is sent. They are evaluated the same way as headers and exposures, then passed through to the delivery method on the `Message` object.
+Delivery options are delivery-method-specific parameters that customize how a message is sent. Their blocks receive arguments [like every other block](#accessing-input-and-exposures-in-blocks), and the resulting options are passed through to the delivery method on the `Message` object.
 
 A third-party email service might use these for scheduled sending, priority levels, or tracking.
 
@@ -519,8 +564,17 @@ smtp.call(message)
 
 Delivery methods expose a `preview` hook that returns a prepared message without sending it. The default (and test) delivery method returns the message unchanged; a third-party delivery method can override `preview` to apply service-specific logic, such as resolving a template through a remote API.
 
+Use `#preview` to prepare the message and run it through the delivery method's hook in one step. It takes the same arguments as `#deliver` and `#prepare`:
+
 ```ruby
 mailer = WelcomeMailer.new
+
+preview = mailer.preview(user: {name: "Alice", email: "alice@example.com"})
+```
+
+When you already hold a prepared message, you can call the delivery method's hook directly instead:
+
+```ruby
 message = mailer.prepare(user: {name: "Alice", email: "alice@example.com"})
 
 preview = mailer.delivery_method.preview(message)
@@ -542,7 +596,7 @@ class ReportMailer < Hanami::Mailer
 end
 ```
 
-Because template paths are inherited from the configured view class, you typically don't need to set `config.paths` or yourself in this case.
+Because template paths are inherited from the configured view class, you typically don't need to set `config.paths` yourself in this case.
 
 ### Custom rendering without Hanami View
 
@@ -576,6 +630,8 @@ class CustomMailer < Hanami::Mailer
   end
 end
 ```
+
+The `input` given to `render_view` holds the values of your exposures, not the raw `deliver` input, and private exposures are left out. Expose every value your bodies need, as `expose :user` does here.
 
 If Hanami View is installed but you don't want mailers building a view from it automatically, turn off auto view-building with `config.integrate_view = false`. Your overridden `render_view` then takes full responsibility for rendering.
 
