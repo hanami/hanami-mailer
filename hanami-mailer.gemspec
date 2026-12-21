@@ -32,6 +32,7 @@ Gem::Specification.new do |spec|
 
   spec.add_runtime_dependency "dry-configurable", "~> 1.0"
   spec.add_runtime_dependency "mail", "~> 2.9"
+  spec.add_runtime_dependency "tsort"
   spec.add_runtime_dependency "zeitwerk"
 end
 
