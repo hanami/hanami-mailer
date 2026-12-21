@@ -9,14 +9,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
-- Add `Hanami::Mailer::InvalidHeaderError`, raised when a message has a malformed header name or value. (@runlevel5 in #161)
-- Add `Hanami::Mailer::Delivery::SMTP#inspect`, which shows the delivery options with the password filtered. (@runlevel5 in #161)
-
 ### Changed
-
-- Require mail 2.9. (@runlevel5 in #160)
-
-    Note that mail 2.9 raises an `ArgumentError` when `tls:` is combined with `enable_starttls:` or `enable_starttls_auto:` in SMTP delivery options. 
 
 ### Deprecated
 
@@ -26,11 +19,28 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Security
 
+[Unreleased]: https://github.com/hanami/hanami-mailer/compare/v3.1.0...main
+
+## [3.1.0] - 2026-12-21
+
+### Added
+
+- Add `Hanami::Mailer::InvalidHeaderError`, raised when a message has a malformed header name or value. (@runlevel5 in #161)
+- Add `Hanami::Mailer::Delivery::SMTP#inspect`, which shows the delivery options with the password filtered. (@runlevel5 in #161)
+
+### Changed
+
+- Require mail 2.9. (@runlevel5 in #160)
+
+    Note that mail 2.9 raises an `ArgumentError` when `tls:` is combined with `enable_starttls:` or `enable_starttls_auto:` in SMTP delivery options. 
+
+### Security
+
 - Reject line breaks inside header values (including the subject) and custom header names that are not printable ASCII or that contain a colon or space, raising `Hanami::Mailer::InvalidHeaderError`. This prevents header injection in delivery methods that build raw messages. Trailing line breaks in the subject are removed rather than raising. (@runlevel5 in #161)
 - Reject inline attachment filenames that cannot form a valid Content-ID (names with `<`, `>`, line breaks or non-ASCII characters), raising `ArgumentError`. (@runlevel5 in #161)
 - Filter the SMTP password from `Delivery::SMTP#inspect`, so it no longer appears when a mailer or delivery result is inspected. (@runlevel5 in #161)
 
-[Unreleased]: https://github.com/hanami/hanami-mailer/compare/v3.0.0...main
+[3.1.0]: https://github.com/hanami/hanami-mailer/compare/v3.0.0...v3.1.0
 
 ## [3.1.0.rc1] - 2026-11-27
 
