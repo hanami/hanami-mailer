@@ -10,4 +10,5 @@ gemspec:
   runtime_dependencies:
     - ["dry-configurable", "~> 1.0"]
     - ["mail", "~> 2.9"]
+    - ["tsort"]
     - ["zeitwerk"]
